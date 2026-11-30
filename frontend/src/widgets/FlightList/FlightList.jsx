@@ -2,16 +2,16 @@ import { useSelector } from "react-redux";
 import { FlightCard } from "../FlightCard/FlightCard.jsx";
 import sprite from "../../shared/assets/icons/symbol-defs.svg";
 import styles from "./FlightList.module.scss";
-import { getFlights } from "../../shared/api/flights.js";
-import { useFetchData } from "../../shared/hooks/useFetchData.js";
 import { filterFlights } from "../../shared/lib/flightFilters.js";
+// ЗМІНА: видалив імпорти getFlights і useFetchData
 
-export const FlightList = ({ filters }) => {
+// ЗМІНА: flights, loading, error тепер з пропсів
+export const FlightList = ({ flights, loading, error, filters }) => {
   const { from, to, flightClass } = useSelector(
     (state) => state.flight.searchParams,
   );
 
-  const { data: flights, loading, error } = useFetchData(getFlights);
+  // ЗМІНА: видалив рядок з useFetchData(getFlights)
 
   if (loading) return <p>Loading...</p>;
   if (error) return <p>{error}</p>;
