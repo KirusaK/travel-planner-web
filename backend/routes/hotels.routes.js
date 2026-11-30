@@ -4,8 +4,11 @@
 
 import {Router} from 'express';
 import {pool} from '../db/db.js'
+import {verifyToken} from "../middleware/auth.middleware.js";
+import {requireRole} from "../middleware/role.middleware.js";
 
 const router = Router();
+const onlyAdmin = requireRole("admin", "super_admin");
 
 const HOTEL_COLUMNS = `
   h.id,
@@ -154,7 +157,7 @@ router.get("/:id", async (req, res) => {
     }
 })
 
-router.post("/", async (req, res) => {
+router.post("/", verifyToken, onlyAdmin, async (req, res) => {
     const {
         name,
         logoUrl,
@@ -218,7 +221,7 @@ router.post("/", async (req, res) => {
     }
 })
 
-router.put("/:id", async (req, res) => {
+router.put("/:id", verifyToken, onlyAdmin, async (req, res) => {
     const {id} = req.params;
 
     if (!/^\d+$/.test(id)) {
@@ -285,7 +288,7 @@ router.put("/:id", async (req, res) => {
     }
 })
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", verifyToken, onlyAdmin, async (req, res) => {
     const {id} = req.params;
 
     if (!/^\d+$/.test(id)) {
