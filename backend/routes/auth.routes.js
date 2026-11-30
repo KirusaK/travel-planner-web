@@ -14,23 +14,23 @@ router.post("/register", async (req, res) => {
     try {
         const { firstName, lastName, email, phone, password } = req.body;
 
-        const userCheck = await pool.query("SELECT * FROM users WHERE email = $1", [
-            email,
-        ]);
-        if (userCheck.rows.length > 0) {
-            return res
-                .status(400)
-                .json({ message: "A user with this email already exists." });
+        if (
+            typeof firstName !== "string" || !firstName.trim() ||
+            typeof lastName !== "string" || !lastName.trim() ||
+            typeof email !== "string" || !email.includes("@") ||
+            typeof password !== "string" || password.length < 6
+        ) {
+            return res.status(400).json({ message: "Invalid registration data." });
         }
 
-        const saltRounds = 10;
-        const passwordHash = await bcrypt.hash(password, saltRounds);
+        const normalizedEmail = email.trim().toLowerCase();
+        const passwordHash = await bcrypt.hash(password, 10);
 
         const newUser = await pool.query(
-            `INSERT INTO users (first_name, last_name, email, phone_number, password) 
-            VALUES ($1, $2, $3, $4, $5)
-            RETURNING id, first_name, last_name, email, phone_number`,
-            [firstName, lastName, email, phone, passwordHash],
+            `INSERT INTO users (first_name, last_name, email, phone_number, password)
+             VALUES ($1, $2, $3, $4, $5)
+             RETURNING id, first_name, last_name, email, phone_number`,
+            [firstName.trim(), lastName.trim(), normalizedEmail, phone || null, passwordHash],
         );
 
         res.status(201).json({
@@ -38,6 +38,9 @@ router.post("/register", async (req, res) => {
             user: newUser.rows[0],
         });
     } catch (err) {
+        if (err.code === "23505") {
+            return res.status(409).json({ message: "A user with this email already exists." });
+        }
         console.error("Error during registration:", err.message);
         res.status(500).json({ message: "Server error" });
     }
@@ -47,13 +50,15 @@ router.post("/login", async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        if (!email || !password) {
-            return res.status(400).json({message: "Email and password are required."})
+        if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
+            return res.status(400).json({ message: "Email and password are required." });
         }
 
-        const userCheck = await pool.query("SELECT * FROM users WHERE email = $1", [
-            email,
-        ]);
+        const userCheck = await pool.query(
+            "SELECT * FROM users WHERE lower(email) = $1",
+            [email.trim().toLowerCase()],
+        );
+
         if (userCheck.rows.length === 0) {
             return res.status(400).json({ message: "Invalid email or password." });
         }

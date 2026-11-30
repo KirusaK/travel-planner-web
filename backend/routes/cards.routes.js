@@ -9,8 +9,9 @@ const router = Router();
 
 router.post("/", async (req, res) => {
     try {
-        const { userId, cardNumber, expDate, nameOnCard, country, isSaved } =
+        const { cardNumber, expDate, nameOnCard, country, isSaved } =
             req.body;
+        const userId = req.user.id;
 
         if (!userId || !cardNumber || !expDate || !nameOnCard) {
             return res
@@ -33,11 +34,7 @@ router.post("/", async (req, res) => {
 });
 
 router.get("/", async (req, res) => {
-    const { userId } = req.query;
-
-    if (!userId) {
-        return res.status(400).json({ error: "userId is required" });
-    }
+    const userId = req.user.id;
 
     try {
         // Выполняем SQL запрос к вашей таблице cards
@@ -54,10 +51,9 @@ router.get("/", async (req, res) => {
 });
 
 router.delete("/:id", async (req, res) => {
+
     try {
-        const result = await pool.query("DELETE FROM cards WHERE id = $1", [
-            req.params.id,
-        ]);
+        const result = await pool.query("DELETE FROM cards WHERE id = $1 and user_id = $2", [req.params.id, req.user.id]);
 
         if (result.rowCount === 0) {
             return res.status(404).json({ error: "Card not found" });

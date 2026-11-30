@@ -5,8 +5,10 @@
 import {Router} from 'express';
 import {pool} from '../db/db.js'
 import bcrypt from 'bcrypt';
+import {requireRole} from "../middleware/role.middleware.js";
 
 const router = Router();
+const onlyAdmin = requireRole("admin", "super_admin");
 
 const admin_Roles = ["admin", "super_admin"];
 const admin_Field = `
@@ -29,16 +31,23 @@ function validateAdmin(
     {firstName, lastName, email, role, password},
     {passwordRequired = true} = {},
 ) {
-    if (!firstName?.trim() || !lastName?.trim() || !email?.includes("@")) {
+    if (
+        typeof firstName !== "string" || !firstName.trim() ||
+        typeof lastName !== "string" || !lastName.trim() ||
+        typeof email !== "string" || !email.includes("@")
+    ) {
         return "First name, last name and a valid email are required";
     }
-    if (passwordRequired && !password) return "Password is required";
-    if (password && password.length < 8) return "Password must be at least 8 characters";
-    if (role && !admin_Roles.includes(role)) return "Invalid role";
+    if (passwordRequired && typeof password !== "string") return "Password is required";
+    if (password !== undefined && password !== "" &&
+        (typeof password !== "string" || password.length < 8)) {
+        return "Password must be at least 8 characters";
+    }
+    if (role !== undefined && !admin_Roles.includes(role)) return "Invalid role";
     return null;
 }
 
-router.get("/", async (req, res) => {
+router.get("/", onlyAdmin, async (req, res) => {
     try {
         const {rows} = await pool.query(`
             select ${admin_Field} from users
