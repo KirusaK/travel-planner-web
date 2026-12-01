@@ -1,17 +1,51 @@
+import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { FlightCard } from "../FlightCard/FlightCard.jsx";
 import sprite from "../../shared/assets/icons/symbol-defs.svg";
 import styles from "./FlightList.module.scss";
 import { filterFlights } from "../../shared/lib/flightFilters.js";
-// ЗМІНА: видалив імпорти getFlights і useFetchData
 
-// ЗМІНА: flights, loading, error тепер з пропсів
+const SORT_OPTIONS = [
+  { id: "priceAsc", label: "Price: low to high" },
+  { id: "priceDesc", label: "Price: high to low" },
+];
+
+// sortBy = null означає порядок як прийшов з бази (Recommended)
+const sortFlights = (flights, sortBy) => {
+  const sortedFlights = [...flights];
+  if (sortBy === "priceAsc") {
+    return sortedFlights.sort(
+      (flightA, flightB) => flightA.price - flightB.price,
+    );
+  }
+  if (sortBy === "priceDesc") {
+    return sortedFlights.sort(
+      (flightA, flightB) => flightB.price - flightA.price,
+    );
+  }
+  return sortedFlights;
+};
+
 export const FlightList = ({ flights, loading, error, filters }) => {
   const { from, to, flightClass } = useSelector(
     (state) => state.flight.searchParams,
   );
 
-  // ЗМІНА: видалив рядок з useFetchData(getFlights)
+  // хуки мають стояти ДО if (loading) return
+  const [sortBy, setSortBy] = useState(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  // закривати меню при кліку поза ним
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setIsMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   if (loading) return <p>Loading...</p>;
   if (error) return <p>{error}</p>;
@@ -27,7 +61,18 @@ export const FlightList = ({ flights, loading, error, filters }) => {
     );
   }
 
-  const filteredTickets = filterFlights(result, filters);
+  // спочатку фільтри, потім сортування
+  const filteredTickets = sortFlights(filterFlights(result, filters), sortBy);
+
+  const currentLabel =
+    SORT_OPTIONS.find((option) => option.id === sortBy)?.label ?? "Recommended";
+
+  const toggleMenu = () => setIsMenuOpen((prevIsOpen) => !prevIsOpen);
+
+  const selectSort = (sortId) => {
+    setSortBy(sortId);
+    setIsMenuOpen(false);
+  };
 
   return (
     <div>
@@ -36,13 +81,33 @@ export const FlightList = ({ flights, loading, error, filters }) => {
           <strong>Showing {filteredTickets.length} of</strong>{" "}
           <span>{flights.length} places</span>
         </p>
-        <div className={styles.sorting_selectWrapper}>
-          <p>
-            Sort by <strong> Recommended</strong>
+
+        <div className={styles.sorting_selectWrapper} ref={menuRef}>
+          <p onClick={toggleMenu}>
+            Sort by <strong>{currentLabel}</strong>
           </p>
-          <svg width={18} height={18}>
+          <svg
+            width={18}
+            height={18}
+            onClick={toggleMenu}
+            className={`${styles.sorting_icon} ${isMenuOpen ? styles.sorting_icon_open : ""}`}
+          >
             <use href={sprite + "#icon-chevron_down"} />
           </svg>
+
+          {isMenuOpen && (
+            <ul className={styles.sorting_menu}>
+              {SORT_OPTIONS.map((option) => (
+                <li
+                  key={option.id}
+                  onClick={() => selectSort(option.id)}
+                  className={`${styles.sorting_option} ${option.id === sortBy ? styles.sorting_option_active : ""}`}
+                >
+                  {option.label}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 
