@@ -5,7 +5,8 @@ import { Airlines } from "../../shared/ui/Airlines/Airlines";
 import { Trips } from "../../shared/ui/Trips/Trips";
 import styles from "./FlightFilters.module.scss";
 
-export const FlightFilters = ({ filters, onChange }) => {
+// ЗМІНА: додав bounds
+export const FlightFilters = ({ filters, onChange, bounds }) => {
   const update = (patch) => onChange({ ...filters, ...patch });
 
   return (
@@ -23,7 +24,9 @@ export const FlightFilters = ({ filters, onChange }) => {
           value={filters.rating}
           onChange={(rating) => update({ rating })}
         />
+        {/* ЗМІНА: options з бази */}
         <Airlines
+          options={bounds.airlines}
           value={filters.airlines}
           onChange={(airlines) => update({ airlines })}
         />
