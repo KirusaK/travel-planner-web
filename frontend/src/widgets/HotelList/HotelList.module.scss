@@ -14,7 +14,48 @@
 
   &_selectWrapper {
     @include t.positionFull(flex, center);
+    position: relative;
+    cursor: pointer;
     gap: 4px;
+  }
+
+  // ЗМІНА: винесено з &_results
+  &_icon {
+    transition: transform 0.2s;
+
+    &_open {
+      transform: rotate(180deg);
+    }
+  }
+
+  &_menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 10;
+    min-width: 190px;
+    margin-top: 8px;
+    padding: 8px;
+    list-style: none;
+    background-color: $color-base;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  }
+
+  &_option {
+    padding: 8px 12px;
+    border-radius: 4px;
+    color: $color-blackish-green;
+    font-weight: 400;
+    cursor: pointer;
+
+    &:hover {
+      background-color: rgba($color-mint-green, 0.3);
+    }
+
+    &_active {
+      font-weight: 700;
+    }
   }
 }
 
