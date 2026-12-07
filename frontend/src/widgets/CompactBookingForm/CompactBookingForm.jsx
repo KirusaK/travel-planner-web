@@ -1,24 +1,49 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { setFlightSearch } from "../../app/store/reducer/flightSlice.js";
 import { TripSelect } from "../BookingForm/ui/TripSelect/TripSelect";
 import { PassengerSelect } from "../BookingForm/ui/PassengerSelect/PassengerSelect";
 import sprite from "../../shared/assets/icons/symbol-defs.svg";
 import styles from "./CompactBookingForm.module.scss";
 
+// Шукає у store слайс з даними пошуку польотів
+// (або сам слайс, або його поле "search"), незалежно від назви ключа.
+const findSavedSearch = (state) => {
+  for (const slice of Object.values(state)) {
+    if (!slice || typeof slice !== "object") continue;
+
+    if ("flightClass" in slice || "passenger" in slice) return slice;
+
+    const nested = slice.search;
+    if (
+      nested &&
+      typeof nested === "object" &&
+      ("flightClass" in nested || "passenger" in nested)
+    ) {
+      return nested;
+    }
+  }
+  return null;
+};
+
 export const CompactBookingForm = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  // Локальные стейты
-  const [routeInput, setRouteInput] = useState(""); // Стейт для поля From - to
-  const [tripType, setTripType] = useState(""); // Стейт для поля Trip
-  const [dates, setDates] = useState(""); // Стейт для поля Depart -Return
+  // Те, що користувач шукав раніше
+  const saved = useSelector(findSavedSearch);
+
+  // Локальні стейти, початкові значення беруться зі store
+  const [routeInput, setRouteInput] = useState(
+    saved?.from || saved?.to ? `${saved.from ?? ""} - ${saved.to ?? ""}` : "",
+  ); // Поле From - to
+  const [tripType, setTripType] = useState(saved?.trip ?? ""); // Поле Trip
+  const [dates, setDates] = useState(saved?.depart ?? ""); // Поле Depart - Return
   const [passengerType, setPassengerType] = useState({
-    count: 1,
-    class: "Economy",
-  }); // Стейт для поля Passenger - Class
+    count: saved?.passenger || 1,
+    class: saved?.flightClass || "Economy",
+  }); // Поле Passenger - Class
 
   const handleSubmit = (e) => {
     e.preventDefault();

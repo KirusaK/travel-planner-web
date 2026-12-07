@@ -2,11 +2,13 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import sprite from "../../shared/assets/icons/symbol-defs.svg";
 import styles from "./StaySearch.module.scss";
+import { RoomsGuestsSelect } from "../RoomsGuestsSelect/RoomsGuestsSelect";
 
 export const StaySearch = () => {
   const [destination, setDestination] = useState("");
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
+  const [guests, setGuests] = useState({ rooms: 1, adults: 2 });
   const navigate = useNavigate();
 
   const params = new URLSearchParams();
@@ -14,6 +16,8 @@ export const StaySearch = () => {
   if (q) params.set("destination", q);
   if (checkIn) params.set("checkIn", checkIn);
   if (checkOut) params.set("checkOut", checkOut);
+  params.set("rooms", guests.rooms);
+  params.set("adults", guests.adults);
 
   const queryString = params.toString();
   const searchUrl = queryString ? `/HotelPage?${queryString}` : "/HotelPage";
@@ -75,30 +79,39 @@ export const StaySearch = () => {
         </div>
 
         {/* Поле Rooms & Guests */}
-        <div className={styles.wrapper_passengers}>
-          <label className={styles.wrapper_passengers_label}>
-            Rooms & Guests
-          </label>
-          <div className={styles.wrapper_passengers_content}>
-            <svg
-              width={24}
-              height={24}
-              className={styles.wrapper_passengers_icon_left}
-            >
-              <use href={sprite + "#icon-User"}></use>
-            </svg>
-            <span className={styles.wrapper_passengers_content_text}>
-              1 room, 2 guests
-            </span>
-            <svg
-              width={24}
-              height={24}
-              className={styles.wrapper_passengers_icon_right}
-            >
-              <use href={sprite + "#icon-chevron_down"}></use>
-            </svg>
-          </div>
-        </div>
+        <RoomsGuestsSelect
+          value={guests}
+          onChange={setGuests}
+          renderTrigger={({ summary, triggerProps }) => (
+            <div className={styles.wrapper_passengers}>
+              <label className={styles.wrapper_passengers_label}>
+                Rooms & Guests
+              </label>
+              <div
+                className={styles.wrapper_passengers_content}
+                {...triggerProps}
+              >
+                <svg
+                  width={24}
+                  height={24}
+                  className={styles.wrapper_passengers_icon_left}
+                >
+                  <use href={sprite + "#icon-User"}></use>
+                </svg>
+                <span className={styles.wrapper_passengers_content_text}>
+                  {summary}
+                </span>
+                <svg
+                  width={24}
+                  height={24}
+                  className={styles.wrapper_passengers_icon_right}
+                >
+                  <use href={sprite + "#icon-chevron_down"}></use>
+                </svg>
+              </div>
+            </div>
+          )}
+        />
       </div>
 
       <div className={styles.wrapper_submit_container}>
