@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import styles from "./CompactStaySearch.module.scss";
 import sprite from "../../shared/assets/icons/symbol-defs.svg";
-import { RoomsGuestsSelect } from "../RoomsGuestsSelect/RoomsGuestsSelect";
 
 export const CompactStaySearch = () => {
   const [params] = useSearchParams();
@@ -12,10 +11,6 @@ export const CompactStaySearch = () => {
   );
   const [checkIn, setCheckIn] = useState(params.get("checkIn") ?? "");
   const [checkOut, setCheckOut] = useState(params.get("checkOut") ?? "");
-  const [guests, setGuests] = useState({
-    rooms: Number(params.get("rooms")) || 1,
-    adults: Number(params.get("adults")) || 2,
-  });
   const navigate = useNavigate();
 
   const handleSearch = () => {
@@ -24,8 +19,6 @@ export const CompactStaySearch = () => {
     if (q) search.set("destination", q);
     if (checkIn) search.set("checkIn", checkIn);
     if (checkOut) search.set("checkOut", checkOut);
-    search.set("rooms", guests.rooms);
-    search.set("adults", guests.adults);
 
     const queryString = search.toString();
     navigate(queryString ? `/HotelPage?${queryString}` : "/HotelPage");
@@ -87,39 +80,30 @@ export const CompactStaySearch = () => {
           </div>
 
           {/* Поле Rooms & Guests */}
-          <RoomsGuestsSelect
-            value={guests}
-            onChange={setGuests}
-            renderTrigger={({ summary, triggerProps }) => (
-              <div className={styles.wrapper_passengers}>
-                <label className={styles.wrapper_passengers_label}>
-                  Rooms & Guests
-                </label>
-                <div
-                  className={styles.wrapper_passengers_content}
-                  {...triggerProps}
-                >
-                  <svg
-                    width={24}
-                    height={24}
-                    className={styles.wrapper_passengers_icon_left}
-                  >
-                    <use href={sprite + "#icon-User"}></use>
-                  </svg>
-                  <span className={styles.wrapper_passengers_content_text}>
-                    {summary}
-                  </span>
-                  <svg
-                    width={24}
-                    height={24}
-                    className={styles.wrapper_passengers_icon_right}
-                  >
-                    <use href={sprite + "#icon-chevron_down"}></use>
-                  </svg>
-                </div>
-              </div>
-            )}
-          />
+          <div className={styles.wrapper_passengers}>
+            <label className={styles.wrapper_passengers_label}>
+              Rooms & Guests
+            </label>
+            <div className={styles.wrapper_passengers_content}>
+              <svg
+                width={24}
+                height={24}
+                className={styles.wrapper_passengers_icon_left}
+              >
+                <use href={sprite + "#icon-User"}></use>
+              </svg>
+              <span className={styles.wrapper_passengers_content_text}>
+                1 room, 2 guests
+              </span>
+              <svg
+                width={24}
+                height={24}
+                className={styles.wrapper_passengers_icon_right}
+              >
+                <use href={sprite + "#icon-chevron_down"}></use>
+              </svg>
+            </div>
+          </div>
 
           <button
             type="button"
