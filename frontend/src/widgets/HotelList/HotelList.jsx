@@ -2,12 +2,23 @@ import { useEffect, useRef, useState } from "react";
 import { HotelCard } from "../HotelCard/HotelCard.jsx";
 import sprite from "../../shared/assets/icons/symbol-defs.svg";
 import styles from "./HotelList.module.scss";
-import { getHotels } from "../../shared/api/hotels.js";
+import {
+  applyFilters,
+  atLeast,
+  atMost,
+  hasAll,
+} from "../../shared/lib/filterRules.js";
 
 const SORT_OPTIONS = [
   { id: "priceAsc", label: "Price: low to high" },
   { id: "priceDesc", label: "Price: high to low" },
 ];
+
+const hotelRules = {
+  price: atMost((hotel) => hotel.pricePerNight),
+  rating: atLeast((hotel) => hotel.rating ?? 0),
+  amenities: hasAll((hotel) => hotel.amenities),
+};
 
 // sortBy = null означає порядок як прийшов з бази (Recommended)
 const sortHotels = (hotels, sortBy) => {
@@ -25,21 +36,10 @@ const sortHotels = (hotels, sortBy) => {
   return sortedHotels;
 };
 
-export const HotelList = ({ destination = "" }) => {
-  const [allHotels, setAllHotels] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
+export const HotelList = ({ hotels = [], filters = {}, destination = "" }) => {
   const [sortBy, setSortBy] = useState(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef(null);
-
-  useEffect(() => {
-    getHotels()
-      .then((data) => setAllHotels(data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
 
   // закривати меню при кліку поза ним
   useEffect(() => {
@@ -52,23 +52,21 @@ export const HotelList = ({ destination = "" }) => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  if (loading) return <p>Loading...</p>;
-  if (error) return <p>{error}</p>;
-
   // пошук по назві, адресі й опису, без урахування регістру
   const searchQuery = destination.trim().toLowerCase();
 
   const foundHotels = searchQuery
-    ? allHotels.filter((hotel) =>
+    ? hotels.filter((hotel) =>
         [hotel.name, hotel.address, hotel.description]
           .join(" ")
           .toLowerCase()
           .includes(searchQuery),
       )
-    : allHotels;
+    : hotels;
 
-  // спочатку пошук, потім сортування
-  const visibleHotels = sortHotels(foundHotels, sortBy);
+  // спочатку пошук, потім фільтри, потім сортування
+  const filteredHotels = applyFilters(foundHotels, filters, hotelRules);
+  const visibleHotels = sortHotels(filteredHotels, sortBy);
 
   const currentLabel =
     SORT_OPTIONS.find((option) => option.id === sortBy)?.label ?? "Recommended";
@@ -85,7 +83,7 @@ export const HotelList = ({ destination = "" }) => {
       <div className={styles.sorting_results}>
         <p>
           <strong>Showing {visibleHotels.length} of</strong>{" "}
-          <span>{allHotels.length} places</span>
+          <span>{hotels.length} places</span>
         </p>
 
         <div className={styles.sorting_selectWrapper} ref={menuRef}>

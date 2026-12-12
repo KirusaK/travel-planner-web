@@ -3,15 +3,14 @@ import sprite from "../../../shared/assets/icons/symbol-defs.svg";
 import styles from "./FilterPrice.module.scss";
 
 export const FilterPrice = ({ value, onChange, min = 50, max = 1200 }) => {
-  const [inner, setInner] = useState(max);
   const [open, setOpen] = useState(true);
-  const current = value ?? inner;
+  // поки користувач не рухав слайдер, ручка стоїть на максимумі
+  const current = value ?? max;
 
   const handleChange = (e) => {
-    const v = Number(e.target.value);
-    setInner(v);
-    onChange?.(v);
+    onChange?.(Number(e.target.value));
   };
+
   return (
     <div>
       <h1 className={styles.filter_price_title}>Filters</h1>
