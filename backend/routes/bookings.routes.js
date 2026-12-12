@@ -4,10 +4,13 @@
 
 import {Router} from 'express';
 import {pool} from '../db/db.js'
+import {requireRole} from "../middleware/role.middleware.js";
 
 const router = Router();
+const onlyAdmin = requireRole("admin", "super_admin");
+const tables = { flight: "flights", hotel: "hotels" };
 
-router.get("/", async (req, res) => {
+router.get("/", onlyAdmin, async (req, res) => {
     try {
         const {limit} = req.query;
 
@@ -88,16 +91,35 @@ router.get("/my", async (req, res) => {
 
 // Создание бронирования
 router.post("/", async (req, res) => {
-    const { userId, cardId, itemType, itemId, title, totalPrice, paymentType = "full" } = req.body;
-    const status = paymentType === "full" ? "confirmed" : "pending";
+    const { cardId, itemType, itemId, title, totalPrice, paymentType = "full" } = req.body;
 
     if (!cardId || !itemId || !totalPrice) {
         return res.status(400).json({ error: "Missing required field" });
     }
 
+    if (!/^\d+$/.test(String(cardId)) || !/^\d+$/.test(String(itemId))) {
+        return res.status(400).json({ error: "Invalid id" });
+    }
+
+    if (!tables[itemType]) {
+        return res.status(400).json({ error: "Invalid item type" });
+    }
+    if (!(Number(totalPrice) > 0)) {
+        return res.status(400).json({ error: "Invalid price" });
+    }
+
     if (!["full", "partial"].includes(paymentType)) return res.status(400).json({ error: "Invalid payment type" });
 
+    const status = paymentType === "full" ? "confirmed" : "pending";
+
     try {
+        const card = await pool.query("select 1 from cards where id = $1 and user_id = $2", [cardId, req.user.id]);
+        if (card.rowCount === 0) return res.status(403).json({ error: "Invalid card" });
+
+        const item = await pool.query(
+            `select id from ${tables[itemType]} where id = $1`, [itemId]);
+        if (item.rowCount === 0) return res.status(404).json({ error: "Item not found" });
+
         const result = await pool.query(
             `INSERT INTO bookings (user_id, card_id, item_type, item_id, title, total_price, payment_type, status)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -116,9 +138,14 @@ router.post("/", async (req, res) => {
 router.get("/:id", async (req, res) => {
     const { id } = req.params;
 
+    if (!/^\d+$/.test(id)) {
+        return res.status(400).json({ error: "Invalid id" });
+    }
+
     try {
-        const result = await pool.query("SELECT * FROM bookings WHERE id = $1", [
-            id,
+        const isAdmin = ["admin", "super_admin"].includes(req.user.role);
+        const result = await pool.query("SELECT * FROM bookings WHERE id = $1 and ($2 or user_id = $3)", [
+            id, isAdmin, req.user.id
         ]);
 
         if (result.rows.length === 0) {

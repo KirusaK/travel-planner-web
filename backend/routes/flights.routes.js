@@ -4,8 +4,11 @@
 
 import {Router} from 'express';
 import {pool} from '../db/db.js'
+import {verifyToken} from "../middleware/auth.middleware.js";
+import {requireRole} from "../middleware/role.middleware.js";
 
 const router = Router();
+const onlyAdmin = requireRole("admin", "super_admin");
 
 const FLIGHT_COLUMNS = `
   f.id, 
@@ -53,6 +56,14 @@ async function insertSegments (client, flightId, segments, fromAirport, toAirpor
     if (!airlineName?.trim() || !flightClass?.trim() || !airportLocation?.trim() || !fromAirport?.trim() || !toAirport?.trim()) return "Not all fields have been filled in" ;
     if (!(Number(basePrice) > 0)) return "Invalid price";
 
+    return null;
+}
+
+function validateSegments(segments) {
+    if (!Array.isArray(segments)) return "Segments must be an array";
+    if (segments.some((s) => !s.date || !s.departureTime || !s.arrivalTime)) {
+        return "Each segment needs a date, departure and arrival time";
+    }
     return null;
 }
 
@@ -140,7 +151,7 @@ router.get("/:id", async (req, res) => {
     }
 })
 
-router.post("/", async (req, res) => {
+router.post("/", verifyToken, onlyAdmin, async (req, res) => {
     const {
         airlineName,
         airlineLogo,
@@ -154,11 +165,9 @@ router.post("/", async (req, res) => {
 
     const price = Number(basePrice);
 
-    if (segments.some((s) => !s.date || !s.departureTime || !s.arrivalTime)) {
-        return res.status(400).json({error: "Each segment needs a date, departure and arrival time"});
-    };
-
-    const validationError = validateFlight({airlineName, flightClass, airportLocation, fromAirport, toAirport, basePrice});
+    const validationError =
+        validateFlight({airlineName, flightClass, airportLocation, fromAirport, toAirport, basePrice})
+        || validateSegments(segments);
     if (validationError) return res.status(400).json({error: validationError});
 
 
@@ -208,7 +217,7 @@ router.post("/", async (req, res) => {
     }
 })
 
-router.put("/:id", async (req, res) => {
+router.put("/:id", verifyToken, onlyAdmin, async (req, res) => {
     const {id} = req.params;
 
     if (!/^\d+$/.test(id)) {
@@ -228,7 +237,9 @@ router.put("/:id", async (req, res) => {
 
     const price = Number(basePrice);
 
-    const validationError = validateFlight({airlineName, flightClass, airportLocation, fromAirport, toAirport, basePrice});
+    const validationError =
+        validateFlight({airlineName, flightClass, airportLocation, fromAirport, toAirport, basePrice})
+        || validateSegments(segments);
     if (validationError) return res.status(400).json({error: validationError});
 
     const client = await pool.connect();
@@ -263,8 +274,12 @@ router.put("/:id", async (req, res) => {
     }
 })
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", verifyToken, onlyAdmin, async (req, res) => {
     const {id} = req.params;
+
+    if (!/^\d+$/.test(id)) {
+        return res.status(400).json({ error: "Invalid id" });
+    }
 
     try {
         const result = await  pool.query("delete from flights where id = $1", [id]);

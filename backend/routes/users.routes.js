@@ -5,8 +5,10 @@
 import {Router} from 'express';
 import {pool} from '../db/db.js'
 import bcrypt from 'bcrypt';
+import {requireRole, requireSelf} from "../middleware/role.middleware.js";
 
 const router = Router();
+const onlyAdmin = requireRole("admin", "super_admin");
 
 const PROFILE_SELECT = `
   SELECT id,
@@ -18,7 +20,7 @@ const PROFILE_SELECT = `
          to_char(date_of_birth, 'YYYY-MM-DD') AS "dateOfBirth"
   FROM users`;
 
-router.get("/", async (req, res) => {
+router.get("/", onlyAdmin, async (req, res) => {
     try {
         const { rows } = await pool.query(`
     select 
@@ -43,7 +45,8 @@ router.get("/", async (req, res) => {
     }
 });
 
-router.get("/:id", async (req, res) => {
+router.get("/:id", requireSelf, async (req, res) => {
+
     try {
         const { rows } = await pool.query(`${PROFILE_SELECT} WHERE id = $1`, [
             req.params.id,
@@ -57,7 +60,7 @@ router.get("/:id", async (req, res) => {
     }
 });
 
-router.patch("/:id", async (req, res) => {
+router.patch("/:id", requireSelf, async (req, res) => {
     const { field, value } = req.body;
     const { id } = req.params;
     let sql, params;
@@ -102,8 +105,9 @@ router.patch("/:id", async (req, res) => {
     }
 });
 
-router.patch("/:id/password", async (req, res) => {
+router.patch("/:id/password", requireSelf, async (req, res) => {
     const { oldPassword, newPassword } = req.body;
+
     if (!oldPassword || !newPassword || newPassword.length < 6) {
         return res
             .status(400)
@@ -133,7 +137,7 @@ router.patch("/:id/password", async (req, res) => {
     }
 });
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", onlyAdmin, async (req, res) => {
     const { id } = req.params;
 
     if (!/^\d+$/.test(id)) {
@@ -141,7 +145,7 @@ router.delete("/:id", async (req, res) => {
     }
 
     try {
-        const result = await pool.query(`delete from users where id = $1`, [id]);
+        const result = await pool.query(`delete from users where id = $1 and role = 'user'`, [id]);
 
         if (result.rowCount === 0) {
             return res.status(404).json({ error: "User not found" });
@@ -152,7 +156,7 @@ router.delete("/:id", async (req, res) => {
         if (err.code === "23503") {
             return res
                 .status(409)
-                .json({ error: "Card is used in bookings and cannot be deleted" });
+                .json({ error: "User has related records and cannot be deleted" });
         }
 
         console.error("Error deleting user:", err);

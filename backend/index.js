@@ -13,7 +13,6 @@ import {verifyToken} from "./middleware/auth.middleware.js";
 import favouritesRoutes from "./routes/favourites.routes.js";
 import reviewsRoutes from "./routes/reviews.routes.js";
 
-
 dotenv.config();
 
 const app = express();
@@ -29,8 +28,8 @@ app.use("/api/users", verifyToken, userRoutes);
 app.use("/api/cards", verifyToken, cardsRoutes);
 app.use("/api/bookings", verifyToken, bookingsRoutes);
 app.use("/api/favorites", verifyToken, favouritesRoutes);
-app.use("/api/flights", verifyToken, flightsRoutes);
-app.use("/api/hotels", verifyToken, hotelsRoutes);
+app.use("/api/flights", flightsRoutes);
+app.use("/api/hotels", hotelsRoutes);
 app.use("/api/reviews", reviewsRoutes);
 
 app.get("/", (req, res) => {

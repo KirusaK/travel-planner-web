@@ -1,11 +1,14 @@
 //                                                     //
-///// Здесь все запросы которые связанные с отелями /////
+// Здесь все запросы которые связаны с отелями          //
 //                                                     //
 
 import { Router } from "express";
 import { pool } from "../db/db.js";
+import { verifyToken } from "../middleware/auth.middleware.js";
+import { requireRole } from "../middleware/role.middleware.js";
 
 const router = Router();
+const onlyAdmin = requireRole("admin", "super_admin");
 
 const HOTEL_COLUMNS = `
   h.id,
@@ -68,24 +71,31 @@ function validateHotel({
     !googleMapsUrl?.trim() ||
     !mapEmbedUrl?.trim() ||
     !description?.trim()
-  )
-    return "Not all fields have been filled in ";
+  ) {
+    return "Not all fields have been filled in";
+  }
 
-  if (!(Number(pricePerNight) > 0))
+  if (!(Number(pricePerNight) > 0)) {
     return "Price per night must be greater than 0";
-  if (!Array.isArray(rooms) || rooms.length === 0)
+  }
+
+  if (!Array.isArray(rooms) || rooms.length === 0) {
     return "At least one room is required";
-  if (rooms.some((r) => !r.title?.trim() || !(Number(r.price) > 0)))
+  }
+
+  if (rooms.some((r) => !r.title?.trim() || !(Number(r.price) > 0))) {
     return "Each room needs a title and a price > 0";
+  }
 
   return null;
 }
 
+// GET all hotels
 router.get("/", async (req, res) => {
   try {
     const { rows } = await pool.query(`
       select ${HOTEL_COLUMNS},
-        (select count(*) from hotel_rooms r 
+        (select count(*) from hotel_rooms r
             where r.hotel_id = h.id)::int as "roomsCount",
         (select count(*) from hotel_amenities a
             where a.hotel_id = h.id)::int as "amenitiesCount",
@@ -102,11 +112,12 @@ router.get("/", async (req, res) => {
 
     res.json(rows);
   } catch (err) {
-    console.error("Error fetching  hotels:", err);
+    console.error("Error fetching hotels:", err);
     res.status(500).json({ error: "Server error" });
   }
 });
 
+// GET hotel by ID
 router.get("/:id", async (req, res) => {
   const { id } = req.params;
 
@@ -116,8 +127,7 @@ router.get("/:id", async (req, res) => {
 
   try {
     const hotel = await pool.query(
-      `
-      select ${HOTEL_COLUMNS} from hotels h where h.id = $1`,
+      `select ${HOTEL_COLUMNS} from hotels h where h.id = $1`,
       [id],
     );
 
@@ -127,9 +137,9 @@ router.get("/:id", async (req, res) => {
 
     const rooms = await pool.query(
       `
-      select id, 
-             title, 
-             price::float as price, 
+      select id,
+             title,
+             price::float as price,
              image_url as "imageUrl"
       from hotel_rooms r
       where r.hotel_id = $1
@@ -153,10 +163,10 @@ router.get("/:id", async (req, res) => {
       `
       select id,
              author_name as "authorName",
-             avatar_url as "avatarUrl" ,
+             avatar_url as "avatarUrl",
              rating::float as rating,
              text
-      from reviews 
+      from reviews
       where item_type = 'hotel' and item_id = $1
       ORDER BY created_at DESC, id DESC`,
       [id],
@@ -169,12 +179,13 @@ router.get("/:id", async (req, res) => {
       reviews: reviews.rows,
     });
   } catch (err) {
-    console.error("Error fetching  hotels:", err);
+    console.error("Error fetching hotels:", err);
     res.status(500).json({ error: "Server error" });
   }
 });
 
-router.post("/", async (req, res) => {
+// POST create hotel (admin only)
+router.post("/", verifyToken, onlyAdmin, async (req, res) => {
   const {
     name,
     logoUrl,
@@ -191,7 +202,9 @@ router.post("/", async (req, res) => {
   const price = Number(pricePerNight);
 
   const validationError = validateHotel(req.body);
-  if (validationError) return res.status(400).json({ error: validationError });
+  if (validationError) {
+    return res.status(400).json({ error: validationError });
+  }
 
   const client = await pool.connect();
 
@@ -201,14 +214,14 @@ router.post("/", async (req, res) => {
     const hotelResult = await client.query(
       `
       insert into hotels (
-                          name,
-                          logo_url,
-                          address,
-                          google_maps_url,
-                          map_embed_url,
-                          description,
-                          features,
-                          price_per_night         
+        name,
+        logo_url,
+        address,
+        google_maps_url,
+        map_embed_url,
+        description,
+        features,
+        price_per_night
       )
       values ($1, $2, $3, $4, $5, $6, $7, $8)
       returning id`,
@@ -225,23 +238,28 @@ router.post("/", async (req, res) => {
     );
 
     const newHotelId = hotelResult.rows[0].id;
+
     await insertRooms(client, newHotelId, rooms);
     await insertAmenities(client, newHotelId, amenitiesIds);
 
     await client.query("COMMIT");
-    res
-      .status(201)
-      .json({ message: "Hotel created successfully", hotelId: newHotelId });
+
+    res.status(201).json({
+      message: "Hotel created successfully",
+      hotelId: newHotelId,
+    });
   } catch (err) {
     await client.query("ROLLBACK");
-    console.error("Error adding  hotels:", err);
+    console.error("Error adding hotels:", err);
+
     res.status(500).json({ error: "Server error" });
   } finally {
     client.release();
   }
 });
 
-router.put("/:id", async (req, res) => {
+// PUT update hotel (admin only)
+router.put("/:id", verifyToken, onlyAdmin, async (req, res) => {
   const { id } = req.params;
 
   if (!/^\d+$/.test(id)) {
@@ -262,7 +280,9 @@ router.put("/:id", async (req, res) => {
   } = req.body;
 
   const validationError = validateHotel(req.body);
-  if (validationError) return res.status(400).json({ error: validationError });
+  if (validationError) {
+    return res.status(400).json({ error: validationError });
+  }
 
   const client = await pool.connect();
 
@@ -271,10 +291,16 @@ router.put("/:id", async (req, res) => {
 
     const result = await client.query(
       `
-      update hotels 
-        set name = $1, logo_url = $2, address = $3, google_maps_url = $4,
-            map_embed_url = $5, description = $6, features = $7, price_per_night = $8
-            where id = $9`,
+      update hotels
+        set name = $1,
+            logo_url = $2,
+            address = $3,
+            google_maps_url = $4,
+            map_embed_url = $5,
+            description = $6,
+            features = $7,
+            price_per_night = $8
+        where id = $9`,
       [
         name.trim(),
         logoUrl || null,
@@ -293,25 +319,31 @@ router.put("/:id", async (req, res) => {
       return res.status(404).json({ error: "Hotel not found" });
     }
 
-    await client.query(`delete from hotel_rooms where hotel_id  = $1`, [id]);
-    await client.query(`delete from hotel_amenities where hotel_id  = $1`, [
-      id,
-    ]);
+    await client.query("delete from hotel_rooms where hotel_id = $1", [id]);
+
+    await client.query("delete from hotel_amenities where hotel_id = $1", [id]);
+
     await insertRooms(client, id, rooms);
     await insertAmenities(client, id, amenitiesIds);
 
     await client.query("COMMIT");
-    res.json({ message: "Hotel updated successfully", hotelId: Number(id) });
+
+    res.json({
+      message: "Hotel updated successfully",
+      hotelId: Number(id),
+    });
   } catch (err) {
     await client.query("ROLLBACK");
-    console.error("Error updating  hotels:", err.message);
+    console.error("Error updating hotels:", err.message);
+
     res.status(500).json({ error: "Server error" });
   } finally {
     client.release();
   }
 });
 
-router.delete("/:id", async (req, res) => {
+// DELETE hotel (admin only)
+router.delete("/:id", verifyToken, onlyAdmin, async (req, res) => {
   const { id } = req.params;
 
   if (!/^\d+$/.test(id)) {
@@ -321,8 +353,9 @@ router.delete("/:id", async (req, res) => {
   try {
     const result = await pool.query(
       `
-      delete from hotels where id = $1 returning id 
-    `,
+      delete from hotels
+      where id = $1
+      returning id`,
       [id],
     );
 
@@ -335,7 +368,10 @@ router.delete("/:id", async (req, res) => {
       [id],
     );
 
-    res.json({ message: "Hotel deleted successfully", id: result.rows[0].id });
+    res.json({
+      message: "Hotel deleted successfully",
+      id: result.rows[0].id,
+    });
   } catch (err) {
     console.error("Error deleting hotels:", err);
     res.status(500).json({ error: "Server error" });
