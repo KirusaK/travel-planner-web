@@ -16,20 +16,54 @@
     background-color: transparent;
   }
 
-
   &_header__icon {
     rotate: 180deg;
   }
 
-&_info__block {
-  @include t.positionFull(flex, center);
-  gap: 11px;
-  margin-bottom: 8px;
-}
+  &_info__label {
+    cursor: pointer;
+  }
 
-&_info__span {
-  @include t.sizeText(14px, 500);
-}
+  &_info__block {
+    @include t.positionFull(flex, center);
+    gap: 11px;
+    margin-bottom: 8px;
+  }
+
+  &_info__input {
+    -webkit-appearance: none;
+    appearance: none;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    border: 1px solid $color-blackish-green;
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+
+    &:checked {
+      background-color: $color-mint-green;
+      border-color: $color-mint-green;
+    }
+
+    &:checked::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 2px;
+      width: 6px;
+      height: 10px;
+      border: solid $color-blackish-green;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+  }
+
+  &_info__span {
+    @include t.sizeText(14px, 500);
+  }
 
   &_btn {
     @include t.sizeText(14px, 500, $color-pink);
