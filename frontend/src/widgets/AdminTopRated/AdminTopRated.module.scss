@@ -57,4 +57,8 @@
   &_route {
     @include t.sizeText(12px, 400, $color-dekoration-text);
   }
+
+  &__rating {
+    @include t.ratingCard;
+  }
 }

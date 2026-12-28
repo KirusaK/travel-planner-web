@@ -1,6 +1,6 @@
 import styles from "./AdminTopRated.module.scss";
 import sprite from "../../shared/assets/icons/symbol-defs.svg";
-import {RatingCard} from "../../shared/ui/RatingCard/RatingCard.jsx";
+import { RatingCard } from "../../shared/ui/RatingCard/RatingCard.jsx";
 import { useFetchData } from "../../shared/hooks/useFetchData.js";
 import { getFlights } from "../../shared/api/flights.js";
 import { getHotels } from "../../shared/api/hotels.js";
@@ -22,11 +22,9 @@ export const AdminTopRated = () => {
     .sort((a, b) => b.rating - a.rating)
     .slice(0, 3);
 
-  const topHotels = [...hotels]
-    .sort((a, b) => b.rating - a.rating)
-    .slice(0, 3);
+  const topHotels = [...hotels].sort((a, b) => b.rating - a.rating).slice(0, 3);
 
-  const loading = hotelsLoadnig || flightsLoadnig ;
+  const loading = hotelsLoadnig || flightsLoadnig;
   const error = hotelsError || flightsError;
 
   if (loading) return <p>Loading...</p>;
@@ -80,11 +78,17 @@ export const AdminTopRated = () => {
 
               <div className={styles.topRated_details}>
                 <h3 className={styles.topRated_itemName}>{item.airlineName}</h3>
-                <span className={styles.topRated_route}>{item.from} - {item.to}</span>
+                <span className={styles.topRated_route}>
+                  {item.from} - {item.to}
+                </span>
               </div>
             </div>
 
-            <RatingCard value={item.rating} />
+            {item.rating !== null ? (
+              <RatingCard value={item.rating} />
+            ) : (
+              <span className={styles.topRated__rating}>New</span>
+            )}
           </div>
         ))}
       </div>
