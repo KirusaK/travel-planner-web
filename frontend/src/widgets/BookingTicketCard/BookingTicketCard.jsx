@@ -6,7 +6,7 @@ import { formatTime, formatDate } from "../../shared/lib/format.js";
 import flightImage from "../../shared/assets/image/background.jpg";
 import hotelImage from "../../shared/assets/image/background2.jpg";
 
-export const BookingTicketCard = ({booking, user, itemData, isFlight}) => {
+export const BookingTicketCard = ({ booking, user, itemData, isFlight }) => {
   const passengerName = user
     ? `${user.firstName || user.first_name || "..."} ${user.lastName || user.last_name || "..."}`
     : "...";
@@ -14,13 +14,20 @@ export const BookingTicketCard = ({booking, user, itemData, isFlight}) => {
   const firstTrip = isFlight ? itemData.trips[0] : null;
   const startTitle = isFlight
     ? firstTrip && formatTime(firstTrip.departureTime)
-    : "error";
-  const endTitle = isFlight ? firstTrip && formatTime(firstTrip.arrivalTime) : "error";
-  const startSubtitle = isFlight ? firstTrip && `${firstTrip.departureAirport} (${firstTrip.departureCode})` : "Check-In";
-  const endSubtitle = isFlight ? firstTrip && `${firstTrip.arrivalAirport} (${firstTrip.arrivalCode})` : "Check-Out";
-  const badgeText = isFlight ? `${itemData.flightClass} Class` : itemData.rooms?.[0]?.title || "Hotel";
+    : "On arrival";
+  const endTitle = isFlight
+    ? firstTrip && formatTime(firstTrip.arrivalTime)
+    : "On arrival";
+  const startSubtitle = isFlight
+    ? firstTrip && `${firstTrip.departureAirport} (${firstTrip.departureCode})`
+    : "Check-In";
+  const endSubtitle = isFlight
+    ? firstTrip && `${firstTrip.arrivalAirport} (${firstTrip.arrivalCode})`
+    : "Check-Out";
+  const badgeText = isFlight
+    ? `${itemData.flightClass} Class`
+    : itemData.rooms?.[0]?.title || "Hotel";
   const background = isFlight ? flightImage : hotelImage;
-
 
   const detailsList = isFlight
     ? [
@@ -64,7 +71,7 @@ export const BookingTicketCard = ({booking, user, itemData, isFlight}) => {
           id: "room",
           icon: "#icon-bi_door-closed-fill",
           label: "Room no.",
-          value: "On arival",
+          value: "On arrival",
         },
       ];
 
