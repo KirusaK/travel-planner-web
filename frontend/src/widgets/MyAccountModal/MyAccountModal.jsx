@@ -4,7 +4,6 @@ import { useAuth } from "../../shared/context/AuthContext.jsx";
 import sprite from "../../shared/assets/icons/symbol-defs.svg";
 import styles from "./MyAccountModal.module.scss";
 
-
 export const MyAccountModal = ({ isOpen, onClose, onLogout }) => {
   const { user } = useAuth();
 
@@ -56,13 +55,17 @@ export const MyAccountModal = ({ isOpen, onClose, onLogout }) => {
 
           <hr className={styles.myAccountModal_divider} />
 
-          <button className={styles.myAccountModal_item__logout} onClick={onLogout}>
+          <Link
+            className={styles.myAccountModal_item__logout}
+            onClick={onLogout}
+            to="/"
+          >
             <svg width={18} height={18} className={styles.myAccountModal_icon}>
               <use href={sprite + "#icon-Logout"} />
             </svg>
 
             <p className={styles.myAccountModal_text}>Logout</p>
-          </button>
+          </Link>
         </div>
       </div>
     </section>

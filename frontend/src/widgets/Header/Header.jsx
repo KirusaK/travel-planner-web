@@ -1,4 +1,4 @@
-import {Link, NavLink, useLocation, useNavigate} from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import sprite from "../../shared/assets/icons/symbol-defs.svg";
 import { useAuth } from "../../shared/context/AuthContext.jsx";
 import defaultAvatar from "../../shared/assets/image/Ellipse 1.jpg";
@@ -25,15 +25,15 @@ export const Header = ({ isTransparent, hasShadow }) => {
     location.pathname === "/FindStays" ||
     location.pathname.includes("/hotel-detail");
 
-  const isFavouriteActive =
-    location.pathname === "/Favourites";
+  const isFavouriteActive = location.pathname === "/Favourites";
 
   console.log("Current user in Header:", user);
 
   const handleLogout = () => {
+    handleModalClose();
     logout();
-    navigate("/")
-  }
+    navigate("/");
+  };
 
   return (
     <section>
@@ -122,7 +122,11 @@ export const Header = ({ isTransparent, hasShadow }) => {
         )}
       </div>
 
-      <MyAccountModal isOpen={isModalOpen} onClose={handleModalClose} onLogout={handleLogout}/>
+      <MyAccountModal
+        isOpen={isModalOpen}
+        onClose={handleModalClose}
+        onLogout={handleLogout}
+      />
     </section>
   );
 };
