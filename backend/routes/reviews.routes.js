@@ -40,7 +40,8 @@ router.get('/', async (req, res) => {
 router.post("/", verifyToken, async (req, res) => {
     const {itemType, itemId} = req.body;
     const rating = Number(req.body.rating);
-    const text = req.body.text?.trim();
+    // const text = req.body.text?.trim();
+    const text = typeof req.body.text === "string" ? req.body.text.trim() : "";
 
     if (!tables[itemType] || !/^\d+$/.test(String(itemId))) return res.status(400).json({error: "Invalid item"});
     if (!Number.isInteger(rating) || rating < 1 ||rating > 5) return res.status(400).json({error: "Rating must be from 1 to 5"});

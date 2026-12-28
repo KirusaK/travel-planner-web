@@ -9,9 +9,9 @@ import bookingsRoutes from "./routes/bookings.routes.js";
 import flightsRoutes from "./routes/flights.routes.js";
 import hotelsRoutes from "./routes/hotels.routes.js";
 import adminsRoutes from "./routes/admins.routes.js";
-import {verifyToken} from "./middleware/auth.middleware.js";
 import favouritesRoutes from "./routes/favourites.routes.js";
 import reviewsRoutes from "./routes/reviews.routes.js";
+import {verifyToken} from "./middleware/auth.middleware.js";
 
 dotenv.config();
 

@@ -1,4 +1,4 @@
-import {useParams, useSearchParams} from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { Header } from "../../widgets/Header/Header.jsx";
 import { BookingDetailReservations } from "../../widgets/BookingDetailHotel/BookingDetailReservations.jsx";
 import { BookingDetailHotelTotal } from "../../widgets/BookingDetailHotelTotal/BookingDetailHotelTotal.jsx";
@@ -23,8 +23,9 @@ export const BookingDetailHotel = () => {
   if (error) return <p>{error}</p>;
   if (!hotel) return null;
 
-    const room = hotel.rooms.find((r) => String(r.id) === roomId) ?? hotel.rooms[0];
-    const bookedHotel = {...hotel, pricePerNight: room.price, rooms: [room]};
+  const room =
+    hotel.rooms.find((r) => String(r.id) === roomId) ?? hotel.rooms[0];
+  const bookedHotel = { ...hotel, pricePerNight: room.price, rooms: [room] };
 
   return (
     <section>
@@ -42,7 +43,7 @@ export const BookingDetailHotel = () => {
             itemType="hotel"
             itemId={hotel.id}
             title={hotel.name}
-            price={hotel.pricePerNight}
+            price={bookedHotel.pricePerNight}
             selectedCardId={selectedCardId}
           />
         </div>
