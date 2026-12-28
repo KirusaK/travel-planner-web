@@ -1,7 +1,7 @@
 import styles from "./AdminRecentBookings.module.scss";
 import { Link } from "react-router-dom";
-import {useFetchData} from "../../shared/hooks/useFetchData.js";
-import {getBookings} from "../../shared/api/bookings.js";
+import { useFetchData } from "../../shared/hooks/useFetchData.js";
+import { getBookings } from "../../shared/api/bookings.js";
 
 export const AdminRecentBookings = () => {
   const {
@@ -58,7 +58,7 @@ export const AdminRecentBookings = () => {
                 <span className={styles.recentBookings__date}>{item.date}</span>
 
                 <div
-                  className={`${styles.recentBookings__statusBadge} ${styles[statusClass[item.status]]}`}
+                  className={`${styles.recentBookings__statusBadge} ${styles[`recentBookings__statusBadge--${item.status.toLowerCase()}`]}`}
                 >
                   <span className={styles.recentBookings__statusText}>
                     {item.status}
